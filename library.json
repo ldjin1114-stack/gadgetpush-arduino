@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/schema/library.json",
+  "name": "GadgetPush",
+  "version": "0.1.0",
+  "description": "Updates ESP32 boards over Wi-Fi from anywhere, and undoes an update that does not work. Client for gadgetpush.app, free for 5 boards.",
+  "keywords": "ota, update, firmware, rollback, esp32, wifi, fleet",
+  "homepage": "https://gadgetpush.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ldjin1114-stack/gadgetpush-arduino.git"
+  },
+  "authors": [
+    {
+      "name": "TniveLab",
+      "email": "support@gadgetpush.app",
+      "url": "https://gadgetpush.app",
+      "maintainer": true
+    }
+  ],
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "headers": "GadgetPush.h",
+  "export": {
+    "exclude": [".github", ".pio", "test"]
+  }
+}
