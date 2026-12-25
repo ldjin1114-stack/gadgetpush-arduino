@@ -54,7 +54,7 @@ All of them are optional. Call them in `setup()`.
 | `keep()` | Ends the trial yourself. |
 | `lastError()` | Why the last check failed. |
 
-A check opens a secure connection, and your `loop()` waits until the answer is there. An update takes longer and ends with a restart.
+A check opens a secure connection, and your `loop()` waits until the answer is there: about 3 seconds on an ESP32-C6. An update of 1.2 MB takes about half a minute and ends with a restart.
 
 ## Boards that sleep
 
@@ -65,7 +65,8 @@ Call `check()` on some wake-ups instead of `loop()`. See the example **DeepSleep
 - The library sets `verifyRollbackLater()`. If your sketch has a function with that name, remove it.
 - Without GadgetPush the rollback also works, with a few lines of your own: [ESP32 OTA rollback in Arduino](https://gadgetpush.app/guides/esp32-ota-rollback-arduino).
 - At each check the board sends what the update library of the Arduino core always sends: its MAC address, the version and checksum of the running firmware, the size of its flash and the version of the core. That is how the server tells boards apart.
-- For the ESP32 chips with Wi-Fi. The examples are built with Arduino core 2.0.17 (S3, C3), 3.3.12 (ESP32) and 4.0.0 (ESP32, S3, C6). For an ESP8266 use the few lines in the [quickstart](https://gadgetpush.app/docs).
+- For the ESP32 chips with Wi-Fi. Tried on a real XIAO ESP32C6 with Arduino core 3.3.12: an update, a firmware that crashes at the start, one that never gets a connection, `beforeInstall`, and an update and a return in deep sleep.
+- The examples also build with core 2.0.17 (S3, C3), 3.3.12 (ESP32) and 4.0.0 (ESP32, S3, C6). For an ESP8266 use the few lines in the [quickstart](https://gadgetpush.app/docs).
 
 ## Help
 
