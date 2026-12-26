@@ -1,0 +1,44 @@
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 1 * *"   # once a month, so a new Arduino core does not break the library unnoticed
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    name: Rules of the Arduino Library Manager
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/arduino-lint-action@v3
+        with:
+          compliance: strict
+          library-manager: submit
+
+  build:
+    name: ${{ matrix.board }}, core ${{ matrix.core }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        core: ["3.3.12", "4.0.0"]
+        board: [esp32, esp32s3, esp32c3, esp32c6]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: esp32:esp32:${{ matrix.board }}
+          platforms: |
+            - name: esp32:esp32
+              source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+              version: ${{ matrix.core }}
+          libraries: |
+            - source-path: ./
+          sketch-paths: |
+            - examples

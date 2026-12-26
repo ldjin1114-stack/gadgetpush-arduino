@@ -1,8 +1,10 @@
 # GadgetPush for Arduino
 
+[![Check](https://github.com/ldjin1114-stack/gadgetpush-arduino/actions/workflows/check.yml/badge.svg)](https://github.com/ldjin1114-stack/gadgetpush-arduino/actions/workflows/check.yml)
+
 Update your ESP32 boards over Wi-Fi, wherever they are.
 
-You upload one `.bin` file on [gadgetpush.app](https://gadgetpush.app). Every board fetches it by itself, also at a friend's house or behind a router you cannot touch. No port forwarding, no server to run. When a new firmware does not work, the board goes back to the one before.
+You upload one `.bin` file on [gadgetpush.app](https://gadgetpush.app/?utm_source=github&utm_medium=readme&utm_campaign=arduino-library). Every board fetches it by itself, also at a friend's house or behind a router you cannot touch. No port forwarding, no server to run. When a new firmware does not work, the board goes back to the one before.
 
 ```cpp
 #include <WiFi.h>
@@ -22,8 +24,8 @@ void loop() {
 
 ## Start
 
-1. Install the library: search for **GadgetPush** in the Library Manager of the Arduino IDE. With PlatformIO, add `lib_deps = https://github.com/ldjin1114-stack/gadgetpush-arduino.git` to `platformio.ini`.
-2. [Create a free account](https://gadgetpush.app/signup) (5 boards, no credit card), add a project and copy its update address.
+1. Install the library: search for **GadgetPush** in the Library Manager of the Arduino IDE. When it is not listed yet, use *Code > Download ZIP* on this page and then *Sketch > Include Library > Add .ZIP Library*. With PlatformIO, add `lib_deps = https://github.com/ldjin1114-stack/gadgetpush-arduino.git` to `platformio.ini`.
+2. [Create a free account](https://gadgetpush.app/signup?utm_source=github&utm_medium=readme&utm_campaign=arduino-library) (5 boards, no credit card), add a project and copy its update address.
 3. Open *File > Examples > GadgetPush > Basic*, put in the address and your Wi-Fi, and flash it once over USB. In the Arduino IDE pick a partition scheme "with OTA".
 4. Change something, change `"1.0.0"` to `"1.0.1"`, and use *Sketch > Export Compiled Binary*. Upload the `.bin` on your project page under the same version, `1.0.1`.
 5. The board installs it at its next check. The project page shows which board runs which version.
@@ -66,7 +68,7 @@ Call `check()` on some wake-ups instead of `loop()`. See the example **DeepSleep
 - Without GadgetPush the rollback also works, with a few lines of your own: [ESP32 OTA rollback in Arduino](https://gadgetpush.app/guides/esp32-ota-rollback-arduino).
 - At each check the board sends what the update library of the Arduino core always sends: its MAC address, the version and checksum of the running firmware, the size of its flash and the version of the core. That is how the server tells boards apart.
 - For the ESP32 chips with Wi-Fi. Tried on a real XIAO ESP32C6 with Arduino core 3.3.12: an update, a firmware that crashes at the start, one that never gets a connection, `beforeInstall`, and an update and a return in deep sleep.
-- The examples also build with core 2.0.17 (S3, C3), 3.3.12 (ESP32) and 4.0.0 (ESP32, S3, C6). For an ESP8266 use the few lines in the [quickstart](https://gadgetpush.app/docs).
+- GitHub builds the examples for the ESP32, S3, C3 and C6 with core 3.3.12 and 4.0.0 at every change and once a month. They also build with core 2.0.17 (S3, C3). For an ESP8266 use the few lines in the [quickstart](https://gadgetpush.app/docs).
 
 ## Help
 
