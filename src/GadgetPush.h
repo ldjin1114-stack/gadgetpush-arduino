@@ -18,7 +18,7 @@
 #include <Arduino.h>
 #include <functional>
 
-#define GADGETPUSH_LIBRARY_VERSION "0.1.0"
+#define GADGETPUSH_LIBRARY_VERSION "0.1.1"
 
 class GadgetPush {
  public:

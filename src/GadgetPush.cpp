@@ -56,6 +56,7 @@ GadgetPush::Result GadgetPush::check() {
   if (_bad.length()) url += (url.indexOf('?') < 0 ? "?bad=" : "&bad=") + _bad;
 
   HTTPUpdate updater;   // our own, so that httpUpdate stays free for your sketch
+  updater.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);   // the address can be one of your own that forwards here
   updater.onStart([this]() {
     // The download goes into the other slot. During a trial that slot holds the last firmware known to work,
     // so this one is kept first: it has just reached the server.

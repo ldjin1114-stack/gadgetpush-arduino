@@ -66,6 +66,16 @@ A check opens a secure connection, and your `loop()` waits until the answer is t
 
 Call `check()` on some wake-ups instead of `loop()`. See the example **DeepSleep**. Waking from deep sleep does not end a trial. After 10 checks in a row without contact the board goes back.
 
+## An address of your own
+
+Your boards do not have to ask gadgetpush.app itself. Give them an address on your own domain and let your web server send them on, in nginx for example:
+
+```nginx
+location = /lamp-x7k2 { return 302 https://gadgetpush.app/u/YOUR_DEVICE_KEY$is_args$args; }
+```
+
+If you want to leave one day, change that line. The boards notice nothing. This needs version 0.1.1, and a certificate on your address that is signed by one of the usual authorities. More about what to settle before boards leave your desk: [ESP32 production checklist](https://gadgetpush.app/guides/esp32-production-checklist).
+
 ## Good to know
 
 - The library sets `verifyRollbackLater()`. If your sketch has a function with that name, remove it.
