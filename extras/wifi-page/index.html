@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wi-Fi</title>
+<style>
+:root { --paper: #f4eee2; --card: #fffdf8; --ink: #17150f; --soft: #655f50; --line: #ddd3bf; --bad: #b93a06; --good: #0b6b40 }
+* { box-sizing: border-box }
+:lang(ko) { word-break: keep-all }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 -apple-system, system-ui, sans-serif; -webkit-text-size-adjust: 100%; overflow-wrap: anywhere }
+main { max-width: 460px; margin: 0 auto; padding: 28px 16px 48px }
+h1 { margin: 0 0 8px; font-size: 25px; line-height: 1.3; letter-spacing: -.02em }
+p { margin: 0 0 20px; color: var(--soft) }
+.who { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: var(--soft) }
+button, input { font: inherit; color: inherit }
+ul { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden }
+li + li { border-top: 1px solid var(--line) }
+.row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 9px 16px; border: 0; background: none; text-align: left }
+.row[disabled] { opacity: .55 }
+.row span { flex: 1; font-weight: 600; line-height: 1.35 }
+.row small { display: block; font-weight: 400; font-size: 14px; color: var(--soft) }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 17px }
+.bars i { width: 4px; border-radius: 1px; background: var(--line) }
+.bars i.on { background: var(--ink) }
+form { padding: 4px 16px 18px }
+label { display: block; margin: 8px 0 6px; font-size: 15px }
+.field { position: relative }
+input { width: 100%; height: 52px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 10px; background: #fff }
+.field input { padding-right: 78px }
+input::placeholder { color: #8a8474; font-size: 15px }
+.peek { position: absolute; top: 4px; right: 4px; height: 44px; padding: 0 12px; border: 0; background: none; font-size: 15px; text-decoration: underline }
+.go { width: 100%; height: 54px; margin-top: 12px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font-weight: 700 }
+.go[disabled] { opacity: .35 }
+.bad { margin: 10px 0 0; color: var(--bad); font-size: 15px }
+.again { display: block; margin: 18px auto 0; padding: 10px 18px; border: 1.5px solid var(--ink); border-radius: 999px; background: none; font-size: 15px }
+.again[disabled] { opacity: .5 }
+.box { padding: 30px 22px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; text-align: center }
+.box h1 { font-size: 23px }
+.box p { margin: 0 }
+.spin { width: 34px; height: 34px; margin: 0 auto 18px; border: 4px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: turn 1s linear infinite }
+.tick { width: 34px; height: 34px; margin: 0 auto 18px; border-radius: 50%; background: var(--good); color: #fff; font-weight: 700; line-height: 34px }
+@keyframes turn { to { transform: rotate(1turn) } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 4s } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var data = { name: "", me: "", on: "", nets: [] };
+var lang = (navigator.language || "").slice(0, 2).toLowerCase();
+var TEXTS = {
+en: {
+  title: "Pick the Wi-Fi this device should use", note: "This device only sees 2.4 GHz Wi-Fi.",
+  saved: "Saved", now: "Connected now", free: "No password",
+  company: "Not usable: needs a company login", old: "Not usable: outdated security",
+  none: "No Wi-Fi in sight. Move closer to the router and search again.",
+  other: "Not in the list", otherNote: "For Wi-Fi with a hidden name",
+  name: "Wi-Fi name", pass: "Password", keep: "Empty: use the saved one", show: "Show", hide: "Hide", go: "Connect",
+  again: "Search again", looking: "Searching",
+  trying: "Connecting", tryingNote: "This takes about 30 seconds. If your phone drops off this set-up Wi-Fi, it worked.",
+  done: "Connected", doneNote: "You can close this page. The set-up Wi-Fi turns off in a moment.",
+  gone: "The set-up Wi-Fi is gone", goneNote: "That means the device has joined your Wi-Fi. If this Wi-Fi shows up again a minute from now, check the password: ",
+  wrong: "That password was not accepted. Check capital and small letters.",
+  absent: "No 2.4 GHz Wi-Fi with this name was found. Check the name and the distance.",
+  address: "Joined, but the router gave no address. Press Connect once more.",
+  failed: "Could not connect. Check the password, move closer to the router and try again."
+  },
+ko: {
+  title: "쓸 와이파이를 골라 주세요", note: "이 기기는 2.4GHz 와이파이만 보여요.",
+  saved: "저장돼 있음", now: "지금 연결됨", free: "비밀번호 없음",
+  company: "쓸 수 없음: 회사 계정으로 로그인하는 방식", old: "쓸 수 없음: 오래된 보안 방식",
+  none: "보이는 와이파이가 없어요. 공유기 가까이에서 다시 찾아 주세요.",
+  other: "목록에 없는 와이파이", otherNote: "이름을 숨긴 와이파이일 때",
+  name: "와이파이 이름", pass: "비밀번호", keep: "비워 두면 저장된 값", show: "보기", hide: "숨기기", go: "연결",
+  again: "다시 찾기", looking: "찾는 중",
+  trying: "연결하는 중이에요", tryingNote: "30초쯤 걸려요. 휴대폰이 이 설정용 와이파이에서 떨어지면 연결에 성공한 거예요.",
+  done: "연결됐어요", doneNote: "이 화면은 닫아도 돼요. 설정용 와이파이는 곧 꺼져요.",
+  gone: "설정용 와이파이가 사라졌어요", goneNote: "기기가 새 와이파이에 연결됐다는 뜻이에요. 1분 뒤에 이 와이파이가 다시 보이면 비밀번호를 확인해 주세요: ",
+  wrong: "비밀번호가 맞지 않아요. 대문자와 소문자를 확인해 주세요.",
+  absent: "이 이름의 2.4GHz 와이파이를 찾지 못했어요. 이름과 거리를 확인해 주세요.",
+  address: "와이파이에는 붙었지만 공유기가 주소를 주지 않았어요. 한 번 더 눌러 주세요.",
+  failed: "연결하지 못했어요. 비밀번호를 확인하고, 공유기 가까이에서 다시 해 주세요."
+  },
+ja: {
+  title: "使うWi-Fiを選んでください", note: "このデバイスで見えるのは2.4GHzのWi-Fiだけです。",
+  saved: "保存済み", now: "接続中", free: "パスワードなし",
+  company: "使えません: 会社のアカウントでログインする方式", old: "使えません: 古いセキュリティ方式",
+  none: "Wi-Fiが見つかりません。ルーターの近くで、もう一度探してください。",
+  other: "リストにないWi-Fi", otherNote: "名前を隠しているWi-Fiの場合",
+  name: "Wi-Fiの名前", pass: "パスワード", keep: "空欄なら保存済みのもの", show: "表示", hide: "隠す", go: "接続",
+  again: "もう一度探す", looking: "探しています",
+  trying: "接続しています", tryingNote: "30秒ほどかかります。スマートフォンがこの設定用Wi-Fiから切れたら、接続は成功です。",
+  done: "接続しました", doneNote: "この画面は閉じてかまいません。設定用Wi-Fiはまもなく止まります。",
+  gone: "設定用Wi-Fiが見えなくなりました", goneNote: "デバイスが新しいWi-Fiに接続したという意味です。1分後にこのWi-Fiがまた見えたら、パスワードを確認してください: ",
+  wrong: "パスワードが違います。大文字と小文字を確認してください。",
+  absent: "この名前の2.4GHzのWi-Fiが見つかりません。名前と距離を確認してください。",
+  address: "Wi-Fiにはつながりましたが、ルーターからアドレスが届きません。もう一度押してください。",
+  failed: "接続できませんでした。パスワードを確認し、ルーターの近くでもう一度試してください。"
+  },
+zh: {
+  title: "请选择这台设备要使用的 Wi-Fi", note: "这台设备只能看到 2.4 GHz 的 Wi-Fi。",
+  saved: "已保存", now: "当前已连接", free: "无密码",
+  company: "无法使用：需要用公司账号登录", old: "无法使用：安全方式过旧",
+  none: "没有找到 Wi-Fi。请靠近路由器再搜索一次。",
+  other: "列表中没有的 Wi-Fi", otherNote: "适用于隐藏了名称的 Wi-Fi",
+  name: "Wi-Fi 名称", pass: "密码", keep: "留空则使用已保存的密码", show: "显示", hide: "隐藏", go: "连接",
+  again: "重新搜索", looking: "正在搜索",
+  trying: "正在连接", tryingNote: "大约需要 30 秒。如果手机从这个设置用 Wi-Fi 断开，就说明连接成功了。",
+  done: "已连接", doneNote: "可以关闭这个页面。设置用 Wi-Fi 很快会关闭。",
+  gone: "设置用 Wi-Fi 已消失", goneNote: "这说明设备已连接到新的 Wi-Fi。如果一分钟后又看到这个 Wi-Fi，请检查密码：",
+  wrong: "密码不正确。请检查大小写。",
+  absent: "没有找到这个名称的 2.4 GHz Wi-Fi。请检查名称和距离。",
+  address: "已连上 Wi-Fi，但路由器没有分配地址。请再按一次。",
+  failed: "连接失败。请检查密码，靠近路由器后再试一次。"
+  }
+};
+if (!TEXTS[lang]) lang = "en";
+var T = TEXTS[lang];
+var app = document.getElementById("app"), chosen = null, typed = "", typedName = "", error = "", busy = false, watch = 0;
+document.documentElement.lang = lang;
+
+function el(tag, props, kids) {
+  var node = document.createElement(tag);
+  for (var key in props || {}) node[key] = props[key];
+  (kids || []).forEach(function (kid) { if (kid) node.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid); });
+  return node;
+}
+function hex(text) {
+  return Array.prototype.map.call(new TextEncoder().encode(text), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+}
+function call(path, body) {
+  return new Promise(function (yes, no) {
+    var ask = new XMLHttpRequest();
+    ask.open(body === undefined ? "GET" : "POST", path);
+    ask.timeout = 4000;
+    ask.onload = function () { try { yes(JSON.parse(ask.responseText)); } catch (e) { no(e); } };
+    ask.onerror = ask.ontimeout = no;
+    ask.send(body);
+  });
+}
+function show(nodes) {
+  app.textContent = "";
+  nodes.forEach(function (node) { if (node) app.appendChild(node); });
+}
+function bars(rssi) {
+  var level = rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -78 ? 2 : 1, box = el("div", { className: "bars" });
+  for (var i = 1; i <= 4; i++) {
+    var bar = el("i", { className: i <= level ? "on" : "" });
+    bar.style.height = 1 + 4 * i + "px";
+    box.appendChild(bar);
+  }
+  return box;
+}
+function form(net) {
+  var other = net.id === "other", name = null, pass = null, go = el("button", { className: "go", type: "submit" }, [T.go]);
+  function check() {
+    var length = pass ? hex(pass.value).length / 2 : 0, blank = !pass || (!length && (net.s || other));
+    go.disabled = (other && !name.value) || !(blank || (length >= 8 && length <= 64));
+  }
+  var kids = [];
+  if (other) {
+    name = el("input", { id: "name", autocomplete: "off", autocapitalize: "none", spellcheck: false, maxLength: 32, value: typedName, oninput: check });
+    kids.push(el("label", { htmlFor: "name" }, [T.name]), name);
+  }
+  if (net.k !== 0) {
+    pass = el("input", { id: "pass", type: "password", autocomplete: "off", autocapitalize: "none", spellcheck: false, maxLength: 64, value: typed, placeholder: net.s ? T.keep : "", oninput: check });
+    var peek = el("button", { className: "peek", type: "button", onclick: function () {
+      pass.type = pass.type === "password" ? "text" : "password";
+      peek.textContent = pass.type === "password" ? T.show : T.hide;
+    } }, [T.show]);
+    kids.push(el("label", { htmlFor: "pass" }, [T.pass]), el("div", { className: "field" }, [pass, peek]));
+  }
+  if (error) kids.push(el("div", { className: "bad", role: "alert" }, [error]));
+  kids.push(go);
+  check();
+  return el("form", { onsubmit: function (event) {
+    event.preventDefault();
+    if (go.disabled) return;
+    typed = pass ? pass.value : "";
+    typedName = name ? name.value : "";
+    join(net, other ? hex(typedName) : net.id, typed, other);
+  } }, kids);
+}
+function list() {
+  var rows = data.nets.concat([{ id: "other", n: T.other, k: 1 }]).map(function (net) {
+    var note = net.id === "other" ? T.otherNote : net.k === 2 ? T.company : net.k === 3 ? T.old : net.id === data.on ? T.now : net.s ? T.saved : net.k === 0 ? T.free : "";
+    var row = el("button", { className: "row", type: "button", disabled: net.k > 1, onclick: function () {
+      chosen = chosen === net.id ? null : net.id;
+      typed = typedName = error = "";
+      list();
+      var first = app.querySelector("input");
+      if (first) first.focus();
+    } }, [el("span", {}, [net.n, note ? el("small", {}, [note]) : null]), net.id === "other" ? null : bars(net.r)]);
+    row.setAttribute("aria-expanded", chosen === net.id);
+    return el("li", {}, [row, chosen === net.id ? form(net) : null]);
+  });
+  show([el("div", { className: "who" }, [data.name]), el("h1", {}, [T.title]), el("p", {}, [data.nets.length ? T.note : busy ? "" : T.none]), el("ul", {}, rows),
+    el("button", { className: "again", type: "button", disabled: busy, onclick: again }, [busy ? T.looking : T.again])]);
+}
+// The list comes from the device. While it is looking around, ask again every second.
+function load() {
+  var tries = 0;
+  function ready() { busy = false; list(); }
+  function later() {
+    if (++tries >= 20) return ready();
+    if (!busy) { busy = true; list(); }
+    setTimeout(ask, 1000);
+  }
+  function ask() {
+    call("/list").then(function (got) {
+      if (!got.nets) return later();
+      data = got;
+      if (data.name) document.title = data.name;
+      if (data.five) { T.note = ""; T.absent = T.absent.replace(/2\.4 ?GHz(の| 的)? ?/, ""); }
+      ready();
+    }, later);
+  }
+  ask();
+}
+function again() {
+  busy = true;
+  chosen = null;
+  list();
+  call("/look", "").then(load, load);
+}
+function box(mark, title, note) {
+  show([el("div", { className: "box" }, [el("div", { className: mark }, [mark === "tick" ? "\u2713" : ""]), el("h1", {}, [title]), el("p", {}, [note])])]);
+}
+function join(net, id, pass, hidden) {
+  var mine = ++watch, misses = 0, started = Date.now();
+  error = "";
+  box("spin", T.trying, T.tryingNote);
+  function back(why) { error = T[why] || T.failed; chosen = net.id; list(); }
+  function poll() {
+    setTimeout(function () {
+      if (mine !== watch) return;
+      call("/state").then(function (got) {
+        misses = 0;
+        if (got.st === "joined") return box("tick", T.done, T.doneNote);
+        if (got.st !== "trying") return back(got.st);
+        if (Date.now() - started > 90000) return back("failed");
+        poll();
+      }, function () {
+        if (++misses === 5) box("tick", T.gone, T.goneNote + data.me);
+        poll();
+      });
+    }, 1000);
+  }
+  call("/join", "n=" + id + "&p=" + hex(pass) + "&h=" + (hidden ? 1 : 0)).then(function (got) {
+    if (got.st === "trying") poll(); else back(got.st);
+  }, poll);
+}
+load();
+</script>
+</body>
+</html>

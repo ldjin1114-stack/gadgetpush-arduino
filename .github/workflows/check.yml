@@ -20,6 +20,8 @@ jobs:
         with:
           compliance: strict
           library-manager: update
+      - name: The packed page is the page in extras
+        run: python3 extras/wifi-page/build.py --check
 
   build:
     name: ${{ matrix.board }}, core ${{ matrix.core }}
@@ -29,11 +31,18 @@ jobs:
       matrix:
         core: ["3.3.12", "4.0.0"]
         board: [esp32, esp32s3, esp32c3, esp32c6]
+        include:                  # the last core of PlatformIO's own platform. It has no C6
+          - {core: "2.0.17", board: esp32}
+          - {core: "2.0.17", board: esp32s3}
+          - {core: "2.0.17", board: esp32c3}
     steps:
       - uses: actions/checkout@v7
+      - name: The tools of core 2 need this
+        if: matrix.core == '2.0.17'
+        run: python3 -m pip install --break-system-packages pyserial
       - uses: arduino/compile-sketches@v1
         with:
-          fqbn: esp32:esp32:${{ matrix.board }}
+          fqbn: esp32:esp32:${{ matrix.board }}:PartitionScheme=min_spiffs
           platforms: |
             - name: esp32:esp32
               source-url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
@@ -42,3 +51,34 @@ jobs:
             - source-path: ./
           sketch-paths: |
             - examples
+
+  own-table:
+    name: extras/partitions.csv next to a sketch, core ${{ matrix.core }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        core: ["3.3.12", "4.0.0"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Build for a board without the scheme "Minimal SPIFFS"
+        run: |
+          arduino-cli core update-index --additional-urls "$INDEX"
+          arduino-cli core install esp32:esp32@${{ matrix.core }} --additional-urls "$INDEX"
+          cp extras/partitions.csv examples/WifiFromPhone/
+          arduino-cli compile --additional-urls "$INDEX" --fqbn esp32:esp32:XIAO_ESP32C6:PartitionScheme=no_ota --library . --output-dir out examples/WifiFromPhone
+        env:
+          INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - name: The build carries the table of the file
+        run: |
+          python3 - <<'END'
+          import pathlib
+          table, found = pathlib.Path("out/WifiFromPhone.ino.partitions.bin").read_bytes(), {}
+          for at in range(0, len(table), 32):
+              if table[at:at + 2] != b"\xaa\x50": break
+              found[table[at + 12:at + 28].split(b"\0")[0].decode()] = (int.from_bytes(table[at + 4:at + 8], "little"), int.from_bytes(table[at + 8:at + 12], "little"))
+          size = pathlib.Path("out/WifiFromPhone.ino.bin").stat().st_size
+          print(found, size)
+          assert found["app0"] == (0x10000, 0x1E0000) and found["app1"] == (0x1F0000, 0x1E0000) and size < 0x1E0000
+          END

@@ -18,7 +18,7 @@
 #include <Arduino.h>
 #include <functional>
 
-#define GADGETPUSH_LIBRARY_VERSION "0.1.1"
+#define GADGETPUSH_LIBRARY_VERSION "0.2.0"
 
 class GadgetPush {
  public:
@@ -38,12 +38,24 @@ class GadgetPush {
   // Checks right now. For boards that sleep, or for a button.
   Result check();
 
+  // Wi-Fi from a phone, instead of WiFi.begin(). Call it once in setup(). Your code then holds no Wi-Fi name and no
+  // password, and one build fits every board, wherever it goes. A board that knows no Wi-Fi in reach opens one of its
+  // own, "<name>-1A2B". A phone that joins it gets a page where people pick their Wi-Fi. The board remembers five.
+  // button: a pin that is LOW when pressed. Held for 5 seconds it opens the set-up at any time. -1: no button.
+  // password: of the board's own Wi-Fi, 8 characters or more. Without it every board makes up its own once and
+  // writes it to printTo().
+  void wifiFromPhone(const char *name, int button = -1, const char *password = nullptr);
+  bool wifiSetupOpen() const;                         // true while the board's own Wi-Fi is open, for example to blink a LED
+  void forgetWifi();                                  // forgets every saved Wi-Fi, for a board that changes hands
+
   // Settings. All of them are optional, set them in setup().
   void every(uint32_t minutes);                       // time between two checks, 60 when you do not set it
   void giveUpAfter(uint32_t minutes);                 // how long a new firmware may stay without contact to the
                                                       // server before the board goes back, 10 when not set, 0 = for ever
   void beforeInstall(std::function<void()> callback); // runs before a new firmware is written: switch motors off here
   void printTo(Print &out) { _out = &out; }           // writes what happens in plain words, for example to Serial
+  void sendHealth(bool on) { _health = on; }          // tells the project page at every check how long the board runs, why it
+                                                      // started, how much memory is free and how strong Wi-Fi is. On by default
 
   bool onTrial();                                     // true until a new firmware has reached the server once
   void keep();                                        // ends the trial yourself: this firmware stays
@@ -55,6 +67,7 @@ class GadgetPush {
   void goBack();
   Result done(Result result, const String &text);
   String failedFirmware();
+  String address();
 
   const char *_url;
   const char *_version;
@@ -64,7 +77,9 @@ class GadgetPush {
   bool _checked = false;
   bool _begun = false;
   bool _onTrial = false;
+  bool _health = true;
   Print *_out = nullptr;
+  bool (*_wifi)() = nullptr;   // the work of wifiFromPhone(). True while the set-up Wi-Fi is open
   String _bad;
   String _error;
   std::function<void()> _beforeInstall;

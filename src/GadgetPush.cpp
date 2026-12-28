@@ -1,10 +1,12 @@
 #include "GadgetPush.h"
+#include "detail/wifi_sleep.h"
 
 #include <HTTPUpdate.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
+#include <esp_timer.h>
 
 // The Arduino core calls every new firmware good before setup() runs. With this function it leaves that to us.
 extern "C" bool verifyRollbackLater() { return true; }
@@ -39,6 +41,7 @@ void GadgetPush::begin() {
 void GadgetPush::loop() {
   begin();
   if (_onTrial && _giveUpMs && millis() > _giveUpMs) goBack();
+  if (_wifi && _wifi()) return;   // someone may be setting up Wi-Fi: a check now would hold up their phone
   if (WiFi.status() != WL_CONNECTED) return;
   uint32_t wait = _onTrial ? TRIAL_CHECK_MS : _everyMs;
   if (!_checked || millis() - _lastCheck >= wait) check();
@@ -52,19 +55,18 @@ GadgetPush::Result GadgetPush::check() {
 
   WiFiClientSecure client;
   trustRoots(client, 0);
-  String url = _url;
-  if (_bad.length()) url += (url.indexOf('?') < 0 ? "?bad=" : "&bad=") + _bad;
-
   HTTPUpdate updater;   // our own, so that httpUpdate stays free for your sketch
   updater.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);   // the address can be one of your own that forwards here
+  const wifi_ps_type_t sleepBefore = WiFi.getSleep();
   updater.onStart([this]() {
     // The download goes into the other slot. During a trial that slot holds the last firmware known to work,
     // so this one is kept first: it has just reached the server.
     keep();
     if (_out) _out->println("GadgetPush: installing a new version");
     if (_beforeInstall) _beforeInstall();
+    if (gadgetPushMayStayAwake()) WiFi.setSleep(false);
   });
-  switch (updater.update(client, url, _version)) {
+  switch (updater.update(client, address(), _version)) {
     case HTTP_UPDATE_NO_UPDATES:
       keep();
       return done(UP_TO_DATE, "");
@@ -73,6 +75,7 @@ GadgetPush::Result GadgetPush::check() {
     default:
       break;
   }
+  if (WiFi.getSleep() != sleepBefore) WiFi.setSleep(sleepBefore);
   if (updater.getLastError() == HTTP_UE_SERVER_FILE_NOT_FOUND) return done(FAILED, "the server does not know this update address");
   return done(FAILED, updater.getLastErrorString());
 }
@@ -122,6 +125,25 @@ void GadgetPush::giveUpAfter(uint32_t minutes) {
 
 void GadgetPush::beforeInstall(std::function<void()> callback) {
   _beforeInstall = callback;
+}
+
+// The update address with everything the board has to say: a firmware that failed here, and how the board is doing.
+String GadgetPush::address() {
+  String url = _url;
+  auto add = [&url](const char *name, const String &value) {
+    url += url.indexOf('?') < 0 ? "?" : "&";
+    url += name;
+    url += "=" + value;
+  };
+  if (_bad.length()) add("bad", _bad);
+  if (_health) {
+    add("up", String(uint32_t(esp_timer_get_time() / 1000000)));   // not millis(), which starts again at 0 after 49 days
+    add("reset", String(int(esp_reset_reason())));
+    add("heap", String(ESP.getFreeHeap()));
+    add("low", String(ESP.getMinFreeHeap()));
+    add("rssi", String(WiFi.RSSI()));
+  }
+  return url;
 }
 
 // The firmware that failed its trial on this board, as text for the server. Empty when there is none.

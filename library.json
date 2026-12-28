@@ -1,9 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/schema/library.json",
   "name": "GadgetPush",
-  "version": "0.1.1",
-  "description": "Updates ESP32 boards over Wi-Fi from anywhere, and undoes an update that does not work. Client for gadgetpush.app, free for 5 boards.",
-  "keywords": "ota, update, firmware, rollback, esp32, wifi, fleet",
+  "version": "0.2.0",
+  "description": "Updates ESP32 boards over Wi-Fi from anywhere, undoes an update that does not work, and lets people set the Wi-Fi from a phone. Client for gadgetpush.app, free for 5 boards.",
+  "keywords": "ota, update, firmware, rollback, esp32, wifi, provisioning, captive portal, fleet",
   "homepage": "https://gadgetpush.app",
   "repository": {
     "type": "git",

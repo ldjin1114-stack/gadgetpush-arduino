@@ -5,6 +5,10 @@ every	KEYWORD2
 giveUpAfter	KEYWORD2
 beforeInstall	KEYWORD2
 printTo	KEYWORD2
+sendHealth	KEYWORD2
+wifiFromPhone	KEYWORD2
+wifiSetupOpen	KEYWORD2
+forgetWifi	KEYWORD2
 onTrial	KEYWORD2
 keep	KEYWORD2
 lastError	KEYWORD2
