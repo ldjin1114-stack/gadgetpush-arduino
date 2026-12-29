@@ -1,0 +1,58 @@
+name: Starter on a simulated ESP32
+on:
+  push:
+    branches: [starter-check]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Four sketches
+        run: |
+          arduino-cli core update-index --additional-urls "$INDEX"
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls "$INDEX"
+          mkdir -p done s/before/starter s/now/starter s/nowifi/starter s/probe/starter
+          git show 04003c5:extras/starter/starter/starter.ino > s/before/starter/starter.ino
+          cp extras/starter/starter/starter.ino s/now/starter/
+          sed 's/^  WiFi.mode(WIFI_STA);$//; s/^  WiFi.setSleep(false);.*$//' extras/starter/starter/starter.ino > s/nowifi/starter/starter.ino
+          cp test/starter/probe/probe.ino s/probe/starter/starter.ino
+          for name in before now nowifi probe; do
+            arduino-cli compile --additional-urls "$INDEX" --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs,FlashMode=dio,FlashFreq=40 \
+              --library . --output-dir "out/$name" "s/$name/starter" 2>&1 | grep -i "error\|Sketch uses" || true
+            cp ~/.arduino15/packages/esp32/hardware/esp32/3.3.12/tools/partitions/boot_app0.bin "out/$name/"
+            python3 extras/starter/pack.py "out/$name" 1000 "done/$name.bin"
+            cp "out/$name/starter.ino.elf" "done/$name.elf"
+          done
+          cp test/starter/check.py done/
+        env:
+          INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check
+          path: done
+
+  start:
+    needs: build
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: check
+          path: done
+      - name: How each start ended
+        continue-on-error: true
+        shell: bash
+        run: |
+          apt-get update -qq && apt-get install -y -qq libgcrypt20 libglib2.0-0 libpixman-1-0 libsdl2-2.0-0 libslirp0 > /dev/null
+          . "$IDF_PATH/export.sh" > /dev/null
+          python "$IDF_PATH/tools/idf_tools.py" install qemu-xtensa > /dev/null
+          . "$IDF_PATH/export.sh" > /dev/null
+          python -u done/check.py done
