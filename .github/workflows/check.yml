@@ -82,3 +82,61 @@ jobs:
           print(found, size)
           assert found["app0"] == (0x10000, 0x1E0000) and found["app1"] == (0x1F0000, 0x1E0000) and size < 0x1E0000
           END
+
+  platformio:
+    name: PlatformIO, ${{ matrix.source }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        source: ["the release", "this change"]
+    steps:
+      - uses: actions/checkout@v7
+      - name: A project that has a library already and gets this one
+        run: |
+          address="https://github.com/ldjin1114-stack/gadgetpush-arduino.git#0.2.0"
+          if [ "${{ matrix.source }}" = "this change" ]; then address="symlink://$GITHUB_WORKSPACE"; fi
+          python3 -m pip install --break-system-packages -q platformio
+          mkdir -p ../plant/src ../plant/include && cd ../plant
+          printf '#define GADGETPUSH_URL "https://gadgetpush.app/u/gp_none"\n' > include/gadgetpush_secrets.h
+          cat > platformio.ini <<EOF
+          [env:esp32dev]
+          platform = espressif32
+          board = esp32dev
+          framework = arduino
+          lib_deps =
+              adafruit/DHT sensor library@^1.4.6
+              $address
+          build_src_flags = '-D FW_VERSION="1.0.0"'
+          EOF
+          cat > src/main.cpp <<'EOF'
+          #include <Arduino.h>
+          #include <WiFi.h>
+          #include <DHT.h>
+          #include <GadgetPush.h>
+          #include "gadgetpush_secrets.h"
+
+          GadgetPush gadgetpush(GADGETPUSH_URL, FW_VERSION);
+          DHT dht(4, DHT22);
+
+          void setup() {
+            Serial.begin(115200);
+            gadgetpush.printTo(Serial);
+            gadgetpush.every(1);
+            gadgetpush.beforeInstall([]() { digitalWrite(26, LOW); });
+            gadgetpush.wifiFromPhone("Plant monitor");
+            dht.begin();
+          }
+
+          void loop() {
+            gadgetpush.loop();
+            static uint32_t last;
+            if (millis() - last > 10000) {
+              last = millis();
+              Serial.println(dht.readTemperature());
+            }
+          }
+          EOF
+          pio run
+          pio pkg list
+          grep -c "1\.0\.0" .pio/build/esp32dev/firmware.bin
