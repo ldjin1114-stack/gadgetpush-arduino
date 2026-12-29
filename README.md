@@ -33,6 +33,16 @@ On the project page you see which board runs what, and you decide how many board
 
 ## Start
 
+Do you use a coding tool such as Claude Code, Cursor or Codex? Paste this line into it, in the folder of your project:
+
+```text
+Follow https://gadgetpush.app/setup.md to add over-the-air updates to this project.
+```
+
+It does the steps below. You approve the sign-in and plug the board in once.
+
+By hand:
+
 1. Install the library: search for **GadgetPush** in the Library Manager of the Arduino IDE. With PlatformIO, add `lib_deps = https://github.com/ldjin1114-stack/gadgetpush-arduino.git` to `platformio.ini`.
 2. [Create a free account](https://gadgetpush.app/signup?utm_source=github&utm_medium=readme&utm_campaign=arduino-library) (5 boards, no credit card), add a project and copy its update address.
 3. Open *File > Examples > GadgetPush > WifiFromPhone*, put in the address, and flash it once over USB. Leave *Tools > Partition Scheme* on the default, or pick one "with OTA".
