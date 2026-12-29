@@ -120,4 +120,6 @@ If you want to leave one day, change that line. The boards notice nothing. This 
 
 [Quickstart](https://gadgetpush.app/docs) · [When a board does not update](https://gadgetpush.app/docs/troubleshooting) · support@gadgetpush.app
 
+The same for [ESP-IDF](https://components.espressif.com/components/ldjin1114-stack/gadgetpush) and [MicroPython](https://github.com/ldjin1114-stack/gadgetpush-micropython).
+
 MIT license.
