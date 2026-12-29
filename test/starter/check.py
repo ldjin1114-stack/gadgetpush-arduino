@@ -45,20 +45,24 @@ def where(name, text):
         print("      first backtrace:", " < ".join(x.split(" at ")[0] for x in r.splitlines())[:600])
 
 
-for name in ("before", "now", "probe"):
-    for i in range(5 if name != "probe" else 3):
-        text = run(flash(name), 14)
-        print(f"{name} {i + 1}:", dict(kind(text)))
-        if "Backtrace" in text: where(name, text)
-    sys.stdout.flush()
+# The core's own example Preferences/StartCounter, which has nothing of ours. Every start has an empty flash.
+for i in range(10):
+    text = run(flash("stock"), 9)
+    n = kind(text)
+    if "Counter" in text or "counter" in text: n["it ran"] += 1
+    print(f"stock example {i + 1}:", dict(n))
+    if "Backtrace" in text: where("stock", text)
 
 print("\nwithout Wi-Fi, the rest of the starter")
 p = flash("nowifi", bytes(range(16)))
 A = "https://gadgetpush.app/u/gp_simulated"
-for title, say in (("first start", [(5, "gp hello"), (7, f"gp address {A}"), (9, "gp hello")]), ("started again", [(5, "gp hello")])):
-    text = run(p, 12, say)
-    print(title, [x.strip() for x in text.splitlines() if x.startswith("gp ")], dict(kind(text)) if "Guru" in text or "assert" in text else "")
-    if "Backtrace" in text: where("nowifi", text)
+gp = lambda text: [x.strip() for x in text.splitlines() if x.startswith("gp ")]
+for i in range(8):
+    text = run(p, 7)
+    if "gp hello" in text: break
+print("alive at start", i + 1)
+for title, say in (("an address", [(4, "gp hello"), (6, f"gp address {A}"), (8, "gp hello")]), ("started again", [(4, "gp hello")]), ("and again", [(4, "gp hello")])):
+    text = run(p, 11, say); print(title, gp(text), dict(kind(text)) if "Guru" in text or "assert" in text else "")
 f = bytearray(p.read_bytes()); f[0x8F00:0x8F10] = bytes(range(16, 32)); p.write_bytes(f)
-text = run(p, 12, [(5, "gp hello")])
-print("written again (another mark)", [x.strip() for x in text.splitlines() if x.startswith("gp ")])
+for title in ("written again (another mark)", "started again"):
+    text = run(p, 9, [(4, "gp hello")]); print(title, gp(text), dict(kind(text)) if "Guru" in text or "assert" in text else "")

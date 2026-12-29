@@ -18,12 +18,10 @@ jobs:
         run: |
           arduino-cli core update-index --additional-urls "$INDEX"
           arduino-cli core install esp32:esp32@3.3.12 --additional-urls "$INDEX"
-          mkdir -p done s/before/starter s/now/starter s/nowifi/starter s/probe/starter
-          git show 04003c5:extras/starter/starter/starter.ino > s/before/starter/starter.ino
-          cp extras/starter/starter/starter.ino s/now/starter/
+          mkdir -p done s/nowifi/starter s/stock/starter
           sed 's/^  WiFi.mode(WIFI_STA);$//; s/^  WiFi.setSleep(false);.*$//' extras/starter/starter/starter.ino > s/nowifi/starter/starter.ino
-          cp test/starter/probe/probe.ino s/probe/starter/starter.ino
-          for name in before now nowifi probe; do
+          cp ~/.arduino15/packages/esp32/hardware/esp32/3.3.12/libraries/Preferences/examples/StartCounter/StartCounter.ino s/stock/starter/starter.ino
+          for name in nowifi stock; do
             arduino-cli compile --additional-urls "$INDEX" --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs,FlashMode=dio,FlashFreq=40 \
               --library . --output-dir "out/$name" "s/$name/starter" 2>&1 | grep -i "error\|Sketch uses" || true
             cp ~/.arduino15/packages/esp32/hardware/esp32/3.3.12/tools/partitions/boot_app0.bin "out/$name/"
