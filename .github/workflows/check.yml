@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: A project that has a library already and gets this one
         run: |
-          address="https://github.com/ldjin1114-stack/gadgetpush-arduino.git#0.2.0"
+          address="https://github.com/ldjin1114-stack/gadgetpush-arduino.git#0.2.1"
           if [ "${{ matrix.source }}" = "this change" ]; then address="symlink://$GITHUB_WORKSPACE"; fi
           python3 -m pip install --break-system-packages -q platformio
           mkdir -p ../plant/src ../plant/include && cd ../plant
