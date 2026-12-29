@@ -1,0 +1,78 @@
+name: Starter
+on:
+  push:
+    branches: [starter]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: The starter of gadgetpush.app/try
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Four chips, two versions
+        run: |
+          arduino-cli core update-index --additional-urls "$INDEX"
+          arduino-cli core install esp32:esp32@3.3.12 --additional-urls "$INDEX"
+          mkdir -p done
+          for version in starter-1.0 starter-1.1; do
+            sed -i "s/#define STARTER_VERSION \".*\"/#define STARTER_VERSION \"$version\"/" extras/starter/starter/starter.ino
+            grep "define STARTER_VERSION" extras/starter/starter/starter.ino
+            for chip in esp32 esp32s3 esp32c3 esp32c6; do
+              case $chip in
+                esp32) options=FlashMode=dio,FlashFreq=40; at=1000 ;;
+                *) options=FlashMode=dio,CDCOnBoot=cdc; at=0 ;;
+              esac
+              arduino-cli compile --additional-urls "$INDEX" --fqbn "esp32:esp32:$chip:PartitionScheme=min_spiffs,$options" --warnings all \
+                --library . --output-dir "out/$chip-$version" extras/starter/starter 2>&1 | grep -v "^/home.*note:" | grep -i "starter.ino\|error\|Sketch uses" || true
+              cp ~/.arduino15/packages/esp32/hardware/esp32/3.3.12/tools/partitions/boot_app0.bin "out/$chip-$version/"
+              if [ $version = starter-1.0 ]; then python3 extras/starter/pack.py "out/$chip-$version" $at "done/$chip-$version-usb.bin"
+              else cp "out/$chip-$version/starter.ino.bin" "done/$chip-$version.bin"; fi
+            done
+          done
+          (cd done && ls -l && sha256sum *)
+        env:
+          INDEX: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starter
+          path: done
+
+  start:
+    name: Does it start on a simulated ${{ matrix.chip }}
+    needs: build
+    runs-on: ubuntu-latest
+    container: espressif/idf:release-v5.5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {chip: esp32, at: 4096, tool: qemu-xtensa, run: qemu-system-xtensa -machine esp32}
+          - {chip: esp32c3, at: 0, tool: qemu-riscv32, run: qemu-system-riscv32 -machine esp32c3}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: starter
+          path: done
+      - name: The first lines on its serial port
+        continue-on-error: true
+        shell: bash
+        run: |
+          apt-get update -qq && apt-get install -y -qq libgcrypt20 libglib2.0-0 libpixman-1-0 libsdl2-2.0-0 libslirp0 > /dev/null
+          . "$IDF_PATH/export.sh" > /dev/null
+          python "$IDF_PATH/tools/idf_tools.py" install ${{ matrix.tool }} > /dev/null
+          . "$IDF_PATH/export.sh" > /dev/null
+          python - <<'END'
+          import pathlib
+          flash = bytearray(b"\xff" * 0x400000)
+          image = pathlib.Path("done/${{ matrix.chip }}-starter-1.0-usb.bin").read_bytes()
+          flash[${{ matrix.at }}:${{ matrix.at }} + len(image)] = image
+          pathlib.Path("flash.bin").write_bytes(flash)
+          END
+          timeout 40 ${{ matrix.run }} -nographic -drive file=flash.bin,if=mtd,format=raw -serial mon:stdio > heard.txt 2>&1 || true
+          tr -d '\000' < heard.txt | head -60
+          grep "gp starting starter-1.0 ${{ matrix.chip }}" heard.txt
