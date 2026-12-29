@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.1
+
+- New: `installFailed()`. It runs when a new firmware could not be installed and the board goes on with the one it has, for example to switch on again what `beforeInstall()` switched off.
+- Fixed, for Arduino core 2: when the server went quiet in the middle of a download but kept the connection open, `loop()` stood still for up to 40 minutes. Now the board gives up after a minute and tries again at its next check. With core 3 and 4 it was half a minute already.
+
 ## 0.2.0
 
 - Wi-Fi from a phone: `wifiFromPhone("Plant monitor")` in place of `WiFi.begin()`. The board opens a Wi-Fi of its own with a page where people pick theirs, so the code holds no Wi-Fi name and no password. It remembers five places. A board that used `WiFi.begin()` before keeps the Wi-Fi it knows. New example: WifiFromPhone.

@@ -24,6 +24,18 @@ static auto trustRoots(Client &client, long) -> decltype(client.setCACertBundle(
   client.setCACertBundle(gadgetpushRoots);
 }
 
+// The updater of the core asks 300 times for more, 100 ms apart, before it gives up a download that has gone quiet.
+// In core 2 each of these also waits as long as the client does, 8 seconds: 40 minutes in which loop() stands still.
+// With 100 ms here it is one minute. Core 3 and 4 do not wait at this point, so for them nothing changes.
+class DownloadClient : public WiFiClientSecure {
+ public:
+  size_t readBytes(char *buffer, size_t length) override {
+    Stream::setTimeout(100);
+    return WiFiClientSecure::readBytes(buffer, length);
+  }
+  size_t readBytes(uint8_t *buffer, size_t length) override { return readBytes(reinterpret_cast<char *>(buffer), length); }
+};
+
 static const uint32_t TRIAL_CHECK_MS = 30UL * 1000;   // a firmware on trial asks more often, so the trial is short
 static const uint8_t TRIAL_WAKE_UPS = 10;             // for boards that sleep: checks without an answer before going back
 RTC_DATA_ATTR static uint8_t missedOnTrial = 0;       // survives deep sleep, starts at 0 after any other restart
@@ -53,12 +65,14 @@ GadgetPush::Result GadgetPush::check() {
   _lastCheck = millis();
   if (WiFi.status() != WL_CONNECTED) return done(NO_WIFI, "not connected to Wi-Fi");
 
-  WiFiClientSecure client;
+  DownloadClient client;
   trustRoots(client, 0);
   HTTPUpdate updater;   // our own, so that httpUpdate stays free for your sketch
   updater.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);   // the address can be one of your own that forwards here
   const wifi_ps_type_t sleepBefore = WiFi.getSleep();
-  updater.onStart([this]() {
+  bool installing = false;
+  updater.onStart([this, &installing]() {
+    installing = true;
     // The download goes into the other slot. During a trial that slot holds the last firmware known to work,
     // so this one is kept first: it has just reached the server.
     keep();
@@ -76,6 +90,7 @@ GadgetPush::Result GadgetPush::check() {
       break;
   }
   if (WiFi.getSleep() != sleepBefore) WiFi.setSleep(sleepBefore);
+  if (installing && _installFailed) _installFailed();
   if (updater.getLastError() == HTTP_UE_SERVER_FILE_NOT_FOUND) return done(FAILED, "the server does not know this update address");
   return done(FAILED, updater.getLastErrorString());
 }
@@ -125,6 +140,10 @@ void GadgetPush::giveUpAfter(uint32_t minutes) {
 
 void GadgetPush::beforeInstall(std::function<void()> callback) {
   _beforeInstall = callback;
+}
+
+void GadgetPush::installFailed(std::function<void()> callback) {
+  _installFailed = callback;
 }
 
 // The update address with everything the board has to say: a firmware that failed here, and how the board is doing.

@@ -18,7 +18,7 @@
 #include <Arduino.h>
 #include <functional>
 
-#define GADGETPUSH_LIBRARY_VERSION "0.2.0"
+#define GADGETPUSH_LIBRARY_VERSION "0.2.1"
 
 class GadgetPush {
  public:
@@ -53,6 +53,8 @@ class GadgetPush {
   void giveUpAfter(uint32_t minutes);                 // how long a new firmware may stay without contact to the
                                                       // server before the board goes back, 10 when not set, 0 = for ever
   void beforeInstall(std::function<void()> callback); // runs before a new firmware is written: switch motors off here
+  void installFailed(std::function<void()> callback); // runs when that did not work and the board goes on with the
+                                                      // firmware it has: switch them on again here
   void printTo(Print &out) { _out = &out; }           // writes what happens in plain words, for example to Serial
   void sendHealth(bool on) { _health = on; }          // tells the project page at every check how long the board runs, why it
                                                       // started, how much memory is free and how strong Wi-Fi is. On by default
@@ -83,4 +85,5 @@ class GadgetPush {
   String _bad;
   String _error;
   std::function<void()> _beforeInstall;
+  std::function<void()> _installFailed;
 };

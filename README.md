@@ -90,6 +90,7 @@ All of them are optional. Call them in `setup()`.
 | `every(60)` | Minutes between two checks. 60 when you do not set it. |
 | `giveUpAfter(10)` | Minutes a new firmware may stay without contact before the board goes back. 0 turns this off. A crash still leads back. |
 | `beforeInstall([]() { ... })` | Runs before a new firmware is written, for example to switch motors off. |
+| `installFailed([]() { ... })` | Runs when that did not work and the board goes on with the firmware it has, for example to switch them on again. |
 | `printTo(Serial)` | Writes what happens in plain words. |
 | `sendHealth(false)` | Does not send how the board is doing. |
 
@@ -102,7 +103,7 @@ All of them are optional. Call them in `setup()`.
 | `wifiSetupOpen()` | `true` while the board's own Wi-Fi is open, for example to blink an LED. |
 | `forgetWifi()` | Forgets every saved Wi-Fi, for a board that changes hands. |
 
-A check opens a secure connection, and your `loop()` waits until the answer is there: about 3 seconds on an ESP32-C6. An update of 1.3 MB takes half a minute to a minute and ends with a restart. The library turns Wi-Fi sleep off for that time, which made it three times as fast in our office. With Bluetooth on it leaves the sleep alone.
+A check opens a secure connection, and your `loop()` waits until the answer is there: about 3 seconds on an ESP32-C6. An update of 1.3 MB takes half a minute to a minute and ends with a restart. The library turns Wi-Fi sleep off for that time, which made it three times as fast in our office. With Bluetooth on it leaves the sleep alone. When the server goes quiet in the middle of a download, the board gives up after a minute at most and tries again at its next check.
 
 ## Boards that sleep
 
@@ -123,7 +124,7 @@ If you want to leave one day, change that line. The boards notice nothing. This 
 - The library sets `verifyRollbackLater()`. If your sketch has a function with that name, remove it.
 - Without GadgetPush the rollback works too, with a few lines of your own: [ESP32 OTA rollback in Arduino](https://gadgetpush.app/guides/esp32-ota-rollback-arduino).
 - At each check the board sends what the update library of the Arduino core always sends: its MAC address, the version and checksum of the running firmware, the size of its flash and the version of the core. That is how the server tells boards apart. The library adds how the board is doing.
-- For the ESP32 chips with Wi-Fi. Tried on a real XIAO ESP32C6 with Arduino core 3.3.12: an update, a firmware that crashes at the start, one that never gets a connection, `beforeInstall`, an update and a return in deep sleep, and for `wifiFromPhone` a right and a wrong password, a name that does not exist, restarts, a router that goes away and comes back, and a board that used `WiFi.begin()` before.
+- For the ESP32 chips with Wi-Fi. Tried on a real XIAO ESP32C6 with Arduino core 3.3.12: an update, a firmware that crashes at the start, one that never gets a connection, `beforeInstall`, a server that goes quiet in the middle of a download, an update and a return in deep sleep, and for `wifiFromPhone` a right and a wrong password, a name that does not exist, restarts, a router that goes away and comes back, and a board that used `WiFi.begin()` before.
 - GitHub builds the examples at every change and once a month: for the ESP32, S3, C3 and C6 with core 3.3.12 and 4.0.0, and for the ESP32, S3 and C3 with core 2.0.17. For an ESP8266 use the few lines in the [quickstart](https://gadgetpush.app/docs).
 
 ## Help

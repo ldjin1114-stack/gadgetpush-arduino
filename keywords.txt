@@ -4,6 +4,7 @@ check	KEYWORD2
 every	KEYWORD2
 giveUpAfter	KEYWORD2
 beforeInstall	KEYWORD2
+installFailed	KEYWORD2
 printTo	KEYWORD2
 sendHealth	KEYWORD2
 wifiFromPhone	KEYWORD2
