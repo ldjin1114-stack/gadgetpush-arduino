@@ -74,5 +74,5 @@ jobs:
           pathlib.Path("flash.bin").write_bytes(flash)
           END
           timeout 40 ${{ matrix.run }} -nographic -drive file=flash.bin,if=mtd,format=raw -serial mon:stdio > heard.txt 2>&1 || true
-          tr -d '\000' < heard.txt | head -60
-          grep "gp starting starter-1.0 ${{ matrix.chip }}" heard.txt
+          tr -d '\000' < heard.txt > lines.txt; head -40 lines.txt
+          grep "gp starting starter-1.0 ${{ matrix.chip }}" lines.txt

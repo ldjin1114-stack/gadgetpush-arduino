@@ -3,7 +3,8 @@
 pack.py <folder arduino-cli compiled into> <where the bootloader starts, hex> <file to write>
 
 The first byte of the file belongs at that place of the flash, so it also works by hand:
-esptool write-flash <place> <file>. The page leaves out 0x9000 to 0xe000, where a board keeps the Wi-Fi it knows.
+esptool write-flash <place> <file>. The page leaves out 0x9000 to 0xe000, where a board keeps the Wi-Fi it knows, and
+puts 16 bytes of chance at 0x8f00, behind the partition table (see savedAddress in the sketch).
 """
 import pathlib
 import sys

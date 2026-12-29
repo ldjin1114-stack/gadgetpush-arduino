@@ -25,11 +25,13 @@
 #include <GadgetPush.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <esp_flash.h>
 #include <esp_wifi.h>
 
 #define STARTER_VERSION "starter-1.0"
 
 static const uint32_t JOIN_LIMIT_MS = 25000;
+static const uint32_t MARK_AT = 0x8F00;   // behind the partition table
 
 // The USB socket of a board is either wired to the chip itself, or to a converter that ends at the pins of UART 0.
 // The starter cannot know which, so it speaks and listens on both.
@@ -111,6 +113,23 @@ static uint32_t betweenLooks() {
   const uint32_t minute = 60UL * 1000;
   if (addressUnknown) return 60 * minute;
   return millis() < 20 * minute ? 5000 : millis() < 24 * 60 * minute ? 5 * minute : 60 * minute;
+}
+
+// Whenever the page writes the starter, it puts 16 new bytes of chance at MARK_AT. An address that was saved under other
+// ones belongs to an earlier life of the board, and could bring it an update before the page has said a word.
+static String savedAddress() {
+  uint8_t mark[16] = {}, known[16] = {};
+  esp_flash_read(nullptr, mark, MARK_AT, sizeof mark);
+  Preferences store;
+  store.begin("gpstarter");
+  if (store.isKey("mark")) store.getBytes("mark", known, sizeof known);
+  if (memcmp(mark, known, sizeof mark)) {
+    store.clear();
+    store.putBytes("mark", mark, sizeof mark);
+  }
+  const String url = store.isKey("address") ? store.getString("address") : String();
+  store.end();
+  return url;
 }
 
 static void look() {
@@ -313,11 +332,7 @@ void setup() {
   WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
   WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
 
-  Preferences store;
-  store.begin("gpstarter", true);
-  const String url = store.isKey("address") ? store.getString("address") : String();
-  store.end();
-  useAddress(url);
+  useAddress(savedAddress());
   if (savedWifi().length()) {
     WiFi.begin();
     startJoin();
