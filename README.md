@@ -31,6 +31,8 @@ On the project page you see which board runs what, and you decide how many board
 
 ![A project page: five boards, one of them already on version 1.4.0, the other four still waiting on 1.3.2](extras/project-page.png)
 
+When a board goes offline, a message comes to your phone or computer, on the free plan too. It is sent when the board has missed two checks in a row: with `gadgetpush.every(10)` that is within half an hour. Give the board a name, and the message says `Cafe sign` in place of a MAC address.
+
 ## See it on your own board first
 
 Plug an ESP32, ESP32-S3, C3 or C6 into your computer and open **[gadgetpush.app/try](https://gadgetpush.app/try?utm_source=github&utm_medium=readme&utm_campaign=arduino-library)** in Chrome or Edge. The page puts a small starter on the board over USB, joins your Wi-Fi and then sends a new version without the cable. About two minutes, no account, nothing to install. It replaces the firmware that is on the board. If you like it, a free account keeps the board: the same page puts it into your project and takes your own firmware next.
@@ -93,7 +95,7 @@ All of them are optional. Call them in `setup()`.
 | Call | What it does |
 | --- | --- |
 | `wifiFromPhone("name")` | Wi-Fi from a phone, see above. Call it after `printTo()`. |
-| `every(60)` | Minutes between two checks. 60 when you do not set it. |
+| `every(60)` | Minutes between two checks. 60 when you do not set it. Take 10 to hear within half an hour that a board is offline. |
 | `giveUpAfter(10)` | Minutes a new firmware may stay without contact before the board goes back. 0 turns this off. A crash still leads back. |
 | `beforeInstall([]() { ... })` | Runs before a new firmware is written, for example to switch motors off. |
 | `installFailed([]() { ... })` | Runs when that did not work and the board goes on with the firmware it has, for example to switch them on again. |
