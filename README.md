@@ -33,9 +33,9 @@ On the project page you see which board runs what, and you decide how many board
 
 ## See it on your own board first
 
-Plug an ESP32, ESP32-S3, C3 or C6 into your computer and open **[gadgetpush.app/try](https://gadgetpush.app/try?utm_source=github&utm_medium=readme&utm_campaign=arduino-library)** in Chrome or Edge. The page puts a small starter on the board over USB, joins your Wi-Fi and then sends a new version without the cable. About two minutes, no account, nothing to install. It replaces the firmware that is on the board.
+Plug an ESP32, ESP32-S3, C3 or C6 into your computer and open **[gadgetpush.app/try](https://gadgetpush.app/try?utm_source=github&utm_medium=readme&utm_campaign=arduino-library)** in Chrome or Edge. The page puts a small starter on the board over USB, joins your Wi-Fi and then sends a new version without the cable. About two minutes, no account, nothing to install. It replaces the firmware that is on the board. If you like it, a free account keeps the board: the same page puts it into your project and takes your own firmware next.
 
-The starter is [one sketch](https://gadgetpush.app/static/starter/starter.ino) with this library. So far it was tried on a real XIAO ESP32C6; if it stops on yours, [tell us](https://github.com/ldjin1114-stack/gadgetpush-arduino/issues) which board it is.
+The starter is [one sketch](https://gadgetpush.app/static/starter/starter.ino) with this library. So far it was tried on a real ESP32-C6 and a real ESP32-S3; if it stops on yours, [tell us](https://github.com/ldjin1114-stack/gadgetpush-arduino/issues) which board it is.
 
 ## Start
 
@@ -45,7 +45,7 @@ Do you use a coding tool such as Claude Code, Cursor or Codex? Paste this line i
 Follow https://gadgetpush.app/setup.md to add over-the-air updates to this project.
 ```
 
-It does the steps below. You approve the sign-in and plug the board in once.
+It does the steps below. You approve the sign-in and plug the board in once. Before it writes code for your board, it asks which board you have and what is connected to which pin. A photo of the wiring helps, if your tool can read pictures.
 
 By hand:
 
