@@ -137,6 +137,8 @@ If you want to leave one day, change that line. The boards notice nothing. This 
 
 ## Help
 
+The board restarts again and again? Paste what the serial monitor prints, for example `rst:0x10 (RTCWDT_RTC_RESET),boot:0x13`, into the [boot log page](https://gadgetpush.app/guides/esp32-boot-log?utm_source=github&utm_medium=readme&utm_campaign=arduino-library). It says what happened and what to look at. The text stays in your browser.
+
 [Quickstart](https://gadgetpush.app/docs) · [When a board does not update](https://gadgetpush.app/docs/troubleshooting) · support@gadgetpush.app
 
 The same for [ESP-IDF](https://components.espressif.com/components/ldjin1114-stack/gadgetpush) and [MicroPython](https://github.com/ldjin1114-stack/gadgetpush-micropython).
